@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="PR BOT Logo">
+  <rect width="512" height="512" rx="108" fill="#0E1420"/>
+  <path d="M256 64 L416 156 V356 L256 448 L96 356 V156 Z" fill="none" stroke="#FF5722" stroke-width="26" stroke-linejoin="round"/>
+  <path d="M256 112 L372 178 V334 L256 400 L140 334 V178 Z" fill="none" stroke="#22D3EE" stroke-width="20" stroke-linejoin="round"/>
+  <path d="M196 200 A86 86 0 0 1 316 200" fill="none" stroke="#FF5722" stroke-width="14" stroke-linecap="round"/>
+  <path d="M220 222 A52 52 0 0 1 292 222" fill="none" stroke="#FF5722" stroke-width="14" stroke-linecap="round"/>
+  <path d="M188 264 L240 314 L348 186" fill="none" stroke="#FF5722" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

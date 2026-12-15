@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "PR BOT",
+  "description": "Assistant Android d'analyse de tâches pr.social, reconnaissance hybride Accessibilité/OCR, machine à états sécurisée et panneau flottant déplaçable.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

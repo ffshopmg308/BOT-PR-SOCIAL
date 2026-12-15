@@ -1,0 +1,234 @@
+{
+  "version": "1.0.0",
+  "supportedDomains": [
+    "pr.social",
+    "www.instagram.com",
+    "instagram.com"
+  ],
+  "defaults": {
+    "minConfidence": 0.65,
+    "retryLimit": 2,
+    "timeoutMs": 12000
+  },
+  "states": [
+    {
+      "name": "UNFOLLOWED_ACTION",
+      "targetBotState": "ACTION_REQUIRES_CONFIRMATION",
+      "languages": ["fr", "en"],
+      "textPatterns": [
+        "suivre",
+        "follow",
+        "s'abonner",
+        "sabonner",
+        "subscribe"
+      ],
+      "excludePatterns": [
+        "suivi",
+        "suivie",
+        "suivi(e)",
+        "following",
+        "followed",
+        "abonne",
+        "abonnee",
+        "abonné",
+        "abonnée",
+        "abonné(e)",
+        "subscribed",
+        "comptes à découvrir",
+        "annuler"
+      ],
+      "indicativeColors": ["#3B82F6", "#4F46E5", "#0095F6"],
+      "allowedShapes": ["ROUNDED_RECT", "PILL", "RECTANGLE"],
+      "minConfidence": 0.72,
+      "expectedNeighbors": ["envoyer un message", "message", "publications", "followers", "abonnés"],
+      "excludedSections": ["comptes à découvrir", "suggested for you", "suggestions"],
+      "previousStates": ["BROWSER_OPENING", "TASK_IN_PROGRESS"],
+      "nextStates": ["ACTION_CONFIRMED", "ACTION_REQUIRES_CONFIRMATION"],
+      "allowedAction": "REQUEST_HUMAN_CONFIRMATION",
+      "verificationMethod": "TEXT_AND_CONTEXT_AND_HANDLE_MATCH"
+    },
+    {
+      "name": "ALREADY_FOLLOWED",
+      "targetBotState": "TASK_ALREADY_DONE",
+      "languages": ["fr", "en"],
+      "textPatterns": [
+        "suivi(e)",
+        "suivie",
+        "suivi",
+        "abonné(e)",
+        "abonnée",
+        "abonné",
+        "abonne",
+        "following",
+        "followed",
+        "subscribed",
+        "requested",
+        "demandé"
+      ],
+      "excludePatterns": [
+        "suivre",
+        "follow",
+        "s'abonner",
+        "sabonner",
+        "subscribe",
+        "vérifier mon abonnement",
+        "confirmez votre abonnement"
+      ],
+      "indicativeColors": ["#262626", "#363636", "#EFEFEF"],
+      "allowedShapes": ["ROUNDED_RECT", "PILL", "RECTANGLE"],
+      "minConfidence": 0.75,
+      "expectedNeighbors": ["envoyer un message", "message", "publications"],
+      "excludedSections": ["comptes à découvrir", "suggested for you"],
+      "previousStates": ["ACTION_REQUIRES_CONFIRMATION", "TASK_IN_PROGRESS"],
+      "nextStates": ["ACTION_VERIFYING", "TASK_COMPLETED"],
+      "allowedAction": "MARK_VERIFIED_AND_RETURN_PR_SOCIAL",
+      "verificationMethod": "DUAL_CHECK_TEXT_PLUS_STATE"
+    },
+    {
+      "name": "PR_TASK_LIST",
+      "targetBotState": "TASK_LIST",
+      "languages": ["fr", "en"],
+      "textPatterns": [
+        "tâches",
+        "taches",
+        "abonnement sur instagram",
+        "commentaire sur instagram",
+        "commenter sur instagram",
+        "les mieux payées",
+        "tâche en cours",
+        "continuer"
+      ],
+      "excludePatterns": [],
+      "indicativeColors": ["#0F1115", "#EA580C"],
+      "allowedShapes": ["CARD", "ROW"],
+      "minConfidence": 0.65,
+      "expectedNeighbors": ["accueil", "mes tâches", "portefeuille"],
+      "excludedSections": [],
+      "previousStates": ["PAGE_LOADING", "TASK_COMPLETED", "TASK_UNAVAILABLE", "IDLE"],
+      "nextStates": ["TASK_DETAILS", "TASK_IN_PROGRESS"],
+      "allowedAction": "SELECT_NEXT_ELIGIBLE_TASK",
+      "verificationMethod": "DOMAIN_AND_LIST_KEYWORDS"
+    },
+    {
+      "name": "PR_TASK_AVAILABLE_START",
+      "targetBotState": "TASK_AVAILABLE",
+      "languages": ["fr", "en"],
+      "textPatterns": [
+        "commencer",
+        "start",
+        "places restantes",
+        "spots left"
+      ],
+      "excludePatterns": [
+        "toutes les places sont prises",
+        "vérifier mon abonnement",
+        "vérification"
+      ],
+      "indicativeColors": ["#EA580C", "#F97316"],
+      "allowedShapes": ["ROUNDED_RECT", "PILL"],
+      "minConfidence": 0.70,
+      "expectedNeighbors": ["récompense", "compte", "places restantes"],
+      "excludedSections": [],
+      "previousStates": ["TASK_LIST", "TASK_DETAILS"],
+      "nextStates": ["TASK_IN_PROGRESS", "TASK_UNAVAILABLE"],
+      "allowedAction": "INSPECT_AND_OPEN_TASK",
+      "verificationMethod": "ENABLED_BUTTON_AND_MODAL_CONTEXT"
+    },
+    {
+      "name": "PR_TASK_UNAVAILABLE",
+      "targetBotState": "TASK_UNAVAILABLE",
+      "languages": ["fr", "en"],
+      "textPatterns": [
+        "toutes les places sont prises",
+        "quelqu'un vient de prendre la dernière place",
+        "tâche suivante",
+        "all spots are taken",
+        "next task"
+      ],
+      "excludePatterns": [],
+      "indicativeColors": ["#78350F", "#EA580C"],
+      "allowedShapes": ["BANNER", "ROUNDED_RECT"],
+      "minConfidence": 0.72,
+      "expectedNeighbors": ["places restantes", "tâche suivante"],
+      "excludedSections": [],
+      "previousStates": ["TASK_AVAILABLE", "TASK_RESERVED"],
+      "nextStates": ["TASK_AVAILABLE", "TASK_LIST"],
+      "allowedAction": "SKIP_TO_NEXT_TASK",
+      "verificationMethod": "WARNING_BANNER_PLUS_NEXT_CTA"
+    },
+    {
+      "name": "PR_TASK_IN_PROGRESS_VERIFY",
+      "targetBotState": "TASK_IN_PROGRESS",
+      "languages": ["fr", "en"],
+      "textPatterns": [
+        "vérifier mon abonnement",
+        "verifier mon abonnement",
+        "confirmez votre abonnement",
+        "en cours",
+        "verify my follow"
+      ],
+      "excludePatterns": [
+        "vérification...",
+        "oui, annuler"
+      ],
+      "indicativeColors": ["#EA580C", "#22C55E"],
+      "allowedShapes": ["ROUNDED_RECT", "PILL"],
+      "minConfidence": 0.72,
+      "expectedNeighbors": ["www.instagram.com", "annuler la tâche", "début"],
+      "excludedSections": [],
+      "previousStates": ["TASK_AVAILABLE", "TASK_LIST"],
+      "nextStates": ["ACTION_VERIFYING", "BROWSER_OPENING"],
+      "allowedAction": "EXTRACT_LINK_AND_VERIFY",
+      "verificationMethod": "IN_PROGRESS_BADGE_AND_URL"
+    },
+    {
+      "name": "PR_TASK_VERIFYING",
+      "targetBotState": "ACTION_VERIFYING",
+      "languages": ["fr", "en"],
+      "textPatterns": [
+        "vérification...",
+        "verification...",
+        "verifying...",
+        "checking..."
+      ],
+      "excludePatterns": ["vérifier mon abonnement"],
+      "indicativeColors": ["#27272A", "#3F3F46"],
+      "allowedShapes": ["ROUNDED_RECT"],
+      "minConfidence": 0.70,
+      "expectedNeighbors": ["en cours", "confirmez votre abonnement"],
+      "excludedSections": [],
+      "previousStates": ["TASK_IN_PROGRESS"],
+      "nextStates": ["TASK_COMPLETED", "NETWORK_ERROR"],
+      "allowedAction": "WAIT_FOR_RESULT",
+      "verificationMethod": "DISABLED_VERIFY_STATE_POLL"
+    },
+    {
+      "name": "SECURITY_OR_LOGIN_STOP",
+      "targetBotState": "CAPTCHA_OR_SECURITY_CHECK",
+      "languages": ["fr", "en"],
+      "textPatterns": [
+        "captcha",
+        "contrôle de sécurité",
+        "security check",
+        "je ne suis pas un robot",
+        "i'm not a robot",
+        "challenge",
+        "mot de passe",
+        "password",
+        "se connecter",
+        "session expirée",
+        "session expired"
+      ],
+      "excludePatterns": [],
+      "indicativeColors": ["#EF4444", "#F59E0B"],
+      "allowedShapes": ["CARD", "DIALOG"],
+      "minConfidence": 0.60,
+      "expectedNeighbors": [],
+      "excludedSections": [],
+      "previousStates": [],
+      "nextStates": ["STOPPED"],
+      "allowedAction": "EMERGENCY_STOP_AND_NOTIFY_USER",
+      "verificationMethod": "SECURITY_KEYWORD_MATCH"
+    }
+  ]
+}

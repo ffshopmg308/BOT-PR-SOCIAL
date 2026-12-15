@@ -1,3 +1,15 @@
 <resources>
-    <string name="app_name">My Application</string>
+    <string name="app_name">PR BOT</string>
+    <string name="accessibility_service_description">Analyse l\'interface affichée sur le navigateur (pr.social/tasks) et Instagram afin d\'identifier les états des tâches, extraire les liens et assister la vérification sans collecter de mots de passe.</string>
+    <string name="nav_home">Accueil</string>
+    <string name="nav_activity">Activité</string>
+    <string name="nav_history">Historique</string>
+    <string name="nav_settings">Paramètres</string>
+    <string name="nav_diagnostics">Diagnostic</string>
+    <string name="action_start_browser">DÉMARRER SUR NAVIGATEUR</string>
+    <string name="action_pause">PAUSE</string>
+    <string name="action_resume">REPRENDRE</string>
+    <string name="action_emergency_stop">ARRÊT D\'URGENCE</string>
+    <string name="overlay_channel_name">Supervision PR BOT</string>
+    <string name="overlay_channel_desc">Panneau flottant déplaçable et détection active sur navigateur</string>
 </resources>

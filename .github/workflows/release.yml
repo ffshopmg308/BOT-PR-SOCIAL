@@ -1,0 +1,177 @@
+name: PR BOT Pre-Release & Release
+
+on:
+  push:
+    tags:
+      - 'b*'
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Tag de version (laisser vide pour auto-incrément b1, b2, b3, b4...)'
+        required: false
+        default: ''
+      improvement_summary:
+        description: 'Résumé des améliorations pour cette préversion'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Determine unique pre-release tag (b1, b2, b3...)
+        id: meta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ github.event.inputs.release_tag }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          elif [[ -n "${INPUT_TAG}" ]]; then
+            TAG="${INPUT_TAG}"
+          else
+            LAST_NUM=$(git tag -l 'b[0-9]*' | sed 's/^b//' | sort -n | tail -n1)
+            if [[ -z "${LAST_NUM}" ]]; then
+              NEXT_NUM=1
+            else
+              NEXT_NUM=$((LAST_NUM + 1))
+            fi
+            TAG="b${NEXT_NUM}"
+            while gh release view "${TAG}" >/dev/null 2>&1; do
+              NEXT_NUM=$((NEXT_NUM + 1))
+              TAG="b${NEXT_NUM}"
+            done
+          fi
+
+          IS_PRERELEASE="true"
+          if [[ "${TAG}" == v* ]]; then
+            IS_PRERELEASE="false"
+          fi
+
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          RELEASE_DATE=$(date -u +"%Y-%m-%d %H:%M UTC")
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "prerelease=${IS_PRERELEASE}" >> "$GITHUB_OUTPUT"
+          echo "sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "date=${RELEASE_DATE}" >> "$GITHUB_OUTPUT"
+
+      - name: Run unit & Robolectric tests
+        id: tests
+        run: |
+          ./gradlew :app:testDebugUnitTest
+          echo "status=PASS (./gradlew :app:testDebugUnitTest)" >> "$GITHUB_OUTPUT"
+
+      - name: Run Android Lint
+        id: lint
+        run: |
+          ./gradlew :app:lintDebug
+          echo "status=PASS (./gradlew :app:lintDebug)" >> "$GITHUB_OUTPUT"
+
+      - name: Check persistent signing secrets & build APK
+        id: build_apk
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          if [[ -n "${KEYSTORE_B64}" && -n "${STORE_PASSWORD}" && -n "${KEY_PASSWORD}" ]]; then
+            echo "${KEYSTORE_B64}" | base64 -d > my-upload-key.jks
+            ./gradlew :app:assembleRelease
+            SRC_APK="app/build/outputs/apk/release/app-release.apk"
+            OUT_APK="PRBot-${TAG}-release.apk"
+            cp "${SRC_APK}" "${OUT_APK}"
+            SIGN_MODE="Release signée avec clé persistante (mise à jour directe possible)"
+          else
+            ./gradlew :app:assembleDebug
+            SRC_APK="app/build/outputs/apk/debug/app-debug.apk"
+            OUT_APK="PRBot-${TAG}-debug-test.apk"
+            cp "${SRC_APK}" "${OUT_APK}"
+            SIGN_MODE="APK de test Debug (aucun secret ANDROID_KEYSTORE_BASE64 configuré — désinstallation requise si signature différente)"
+          fi
+          SIZE_MB=$(du -h "${OUT_APK}" | cut -f1)
+          echo "apk_name=${OUT_APK}" >> "$GITHUB_OUTPUT"
+          echo "apk_size=${SIZE_MB}" >> "$GITHUB_OUTPUT"
+          echo "sign_mode=${SIGN_MODE}" >> "$GITHUB_OUTPUT"
+
+      - name: Generate release notes with improvements and limitations
+        env:
+          IMPROVEMENT_INPUT: ${{ github.event.inputs.improvement_summary }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+          if [[ -n "${PREV_TAG}" ]]; then
+            COMMIT_NOTES=$(git log "${PREV_TAG}..HEAD" --pretty=format:"- %s (%h)" --no-merges | head -n 20)
+          else
+            COMMIT_NOTES=$(git log -n 10 --pretty=format:"- %s (%h)" --no-merges)
+          fi
+
+          cat <<EOF > release_notes.md
+          # PR BOT — Préversion ${TAG}
+
+          - **Tag :** \`${TAG}\` (${{ steps.meta.outputs.prerelease == 'true' && 'Préversion (Pre-release)' || 'Release Stable' }})
+          - **Date :** ${{ steps.meta.outputs.date }}
+          - **Commit :** \`${{ steps.meta.outputs.sha }}\`
+          - **APK :** \`${{ steps.build_apk.outputs.apk_name }}\` (${{ steps.build_apk.outputs.apk_size }})
+          - **Signature :** ${{ steps.build_apk.outputs.sign_mode }}
+
+          ## Améliorations incluses
+          ${IMPROVEMENT_INPUT:-"- Mode direct navigateur vers https://pr.social/tasks sans site local."}
+          ${COMMIT_NOTES}
+
+          ## Résultats Build & Tests CI
+          - **Build Gradle :** Réussi
+          - **Tests JVM / Robolectric :** ${{ steps.tests.outputs.status }}
+          - **Lint Android :** ${{ steps.lint.outputs.status }}
+
+          ## Limites connues (non testé sur matériel physique en CI)
+          - Les interactions réelles inter-applications (Navigateur Brave/Chrome + Instagram + Service d'accessibilité + Overlay sur Android 13 / Pixel 4a 4G) doivent être validées sur appareil réel avant passage en version Stable.
+
+          ## Installation & Mise à jour
+          1. Téléchargez \`${{ steps.build_apk.outputs.apk_name }}\`.
+          2. Sur Android 13+, si le service d'accessibilité indique *Paramètre restreint*, ouvrez **Paramètres > Applications > PR BOT > ⋮ > Autoriser les paramètres restreints**.
+          3. Activez l'accessibilité PR BOT puis appuyez sur **DÉMARRER SUR NAVIGATEUR**.
+          EOF
+
+      - name: Create unique GitHub Pre-Release (never overwrites existing releases)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          if [[ "${GITHUB_REF}" != refs/tags/* ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git tag -a "${TAG}" -m "PR BOT ${TAG}"
+            git push origin "${TAG}"
+          fi
+
+          if [[ "${{ steps.meta.outputs.prerelease }}" == "true" ]]; then
+            gh release create "${TAG}" "${{ steps.build_apk.outputs.apk_name }}" \
+              --title "PR BOT ${TAG} (Préversion)" \
+              --notes-file release_notes.md \
+              --prerelease
+          else
+            gh release create "${TAG}" "${{ steps.build_apk.outputs.apk_name }}" \
+              --title "PR BOT ${TAG}" \
+              --notes-file release_notes.md
+          fi
